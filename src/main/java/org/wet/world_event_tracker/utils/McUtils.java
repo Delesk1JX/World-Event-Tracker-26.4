@@ -1,11 +1,10 @@
 package org.wet.world_event_tracker.utils;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.hud.ChatHud;
-import net.minecraft.client.util.ChatMessages;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import org.wet.world_event_tracker.World_event_tracker;
 import org.wet.world_event_tracker.mc.mixin.accessors.ChatHudAccessorInvoker;
 import org.wet.world_event_tracker.utils.text.TextUtils;
@@ -19,28 +18,28 @@ public class McUtils {
         if (player() != null) {
             return player().getName().getString();
         }
-        return mc().getSession().getUsername();
+        return mc().getUser().getName();
     }
 
-    public static PlayerEntity player() {
+    public static LocalPlayer player() {
         return mc().player;
     }
 
-    public static MinecraftClient mc() {
-        return MinecraftClient.getInstance();
+    public static Minecraft mc() {
+        return Minecraft.getInstance();
     }
 
-    public static void sendLocalMessage(Text message, MutableText prepend, boolean wynncraftStyle) {
+    public static void sendLocalMessage(Component message, MutableComponent prepend, boolean wynncraftStyle) {
         if (player() == null) {
             World_event_tracker.LOGGER.error("Tried to send local message but player was null.");
             return;
         }
-        ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
+        ChatComponent chatHud = Minecraft.getInstance().gui.hud.getChat();
         ChatHudAccessorInvoker chatHudAccessorInvoker = (ChatHudAccessorInvoker) chatHud;
-        Text withPrepend = Text.empty().append(prepend).append(message);
+        Component withPrepend = Component.empty().append(prepend).append(message);
         if (wynncraftStyle) withPrepend = TextUtils.toBlockMessage(withPrepend, prepend.getStyle());
-        Prepend.linesSinceBadge += ChatMessages.breakRenderedChatMessageLines(withPrepend, chatHudAccessorInvoker.invokeGetWidth(), MinecraftClient.getInstance().textRenderer)
+        Prepend.linesSinceBadge += Minecraft.getInstance().font.split(withPrepend, chatHudAccessorInvoker.invokeGetWidth())
                 .size();
-        player().sendMessage(withPrepend, false);
+        player().sendSystemMessage(withPrepend);
     }
 }

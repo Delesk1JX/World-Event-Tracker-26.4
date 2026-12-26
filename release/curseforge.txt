@@ -1,0 +1,32 @@
+Wynncraft World Event Tracker — Unofficial Port 2.1.1+26.4
+
+Unofficial Fabric port of World Event Tracker to Minecraft 26.4 and 26.4.1. One jar works on both versions. Client-side only, Java 25. Requires Fabric Loader 0.20.1+ and Fabric API for 26.4.x.
+
+ORIGINAL MOD
+Original "World Event Tracker" by Samuelblue123 and JustCactus. Unofficial port maintained by Delesk1JX. Licensed under LGPL-2.1-only. Source and issue tracker: https://github.com/Delesk1JX/World-Event-Tracker-26.4
+
+FEATURES
+- Tracks Wynncraft world events and alerts you in chat before tracked events start.
+- Click event messages in chat to place a marker, like the original mod.
+- Copy chat messages: Ctrl+click = plain text, Alt+click = formatted text, Shift+click = raw text.
+- Commands: /wet help, /wet credits, /wet list, /wet track <event>, /wet untrack <event>, /wet track all, /wet untrack all, /wet toggle sound, /wet reconnect.
+- Optional community event bridge: relays Wynncraft event announcements from other connected players so you can receive notifications for events on other worlds.
+- Removed the upstream auto-update check that falsely flagged this port as outdated.
+
+ABOUT THE EVENT BRIDGE
+When you are in a Wynncraft world, the mod connects to a community Socket.IO relay server. It only sends event information parsed from Wynncraft chat (event name and remaining time), plus your Minecraft username and mod version as connection metadata. It never sends passwords, tokens, or account credentials. If the bridge is unavailable, local event tracking and clickable chat messages still work; only cross-player notifications are unavailable. Use /wet reconnect to retry.
+
+REQUIREMENTS
+- Minecraft 26.4 or 26.4.1
+- Fabric Loader 0.20.1+
+- Fabric API (26.4.x)
+- Java 25
+- Client-side only
+
+INSTALLATION
+1. Install Fabric Loader and Fabric API for Minecraft 26.4 / 26.4.1.
+2. Place World_Event_Tracker_Unofficial_Port-2.1.1+26.4.jar in your mods folder.
+3. Launch Minecraft. Configuration is stored at config/WET/tracked.json.
+
+LICENSE AND CREDITS
+LGPL-2.1-only. Original mod by Samuelblue123 and JustCactus. Port by Delesk1JX. Includes the Socket.IO client and its dependencies under their respective licenses. This is an unofficial port and is not affiliated with Wynncraft, Mojang Studios, or Microsoft.

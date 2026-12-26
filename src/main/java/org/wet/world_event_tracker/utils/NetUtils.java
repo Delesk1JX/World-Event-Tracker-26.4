@@ -1,7 +1,7 @@
 package org.wet.world_event_tracker.utils;
 
 import com.google.gson.JsonElement;
-import net.minecraft.text.Text;
+import net.minecraft.network.chat.Component;
 import org.wet.world_event_tracker.World_event_tracker;
 import org.wet.world_event_tracker.utils.type.Prepend;
 
@@ -32,13 +32,13 @@ public class NetUtils {
     public static Consumer<String> defaultFailed(String name, boolean feedback) {
         return (error) -> {
             if (feedback)
-                McUtils.sendLocalMessage(Text.literal("§c" + name + " failed. Reason: " + error), Prepend.DEFAULT.get(), false);
+                McUtils.sendLocalMessage(Component.literal("\u00A7c" + name + " failed. Reason: " + error), Prepend.DEFAULT.get(), false);
             World_event_tracker.LOGGER.error("{} error: {}", name, error);
         };
     }
 
     public static void defaultException(String name, Exception e) {
-        McUtils.sendLocalMessage(Text.literal("§cSomething went wrong. Check logs for more details."), Prepend.DEFAULT.get(), false);
+        McUtils.sendLocalMessage(Component.literal("\u00A7cSomething went wrong. Check logs for more details."), Prepend.DEFAULT.get(), false);
         World_event_tracker.LOGGER.error("{} exception: {} {}", name, e, e.getMessage());
     }
 }

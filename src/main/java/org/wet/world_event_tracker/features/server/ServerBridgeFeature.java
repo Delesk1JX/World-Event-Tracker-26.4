@@ -1,10 +1,10 @@
 package org.wet.world_event_tracker.features.server;
 
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.sound.SoundEvents;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.sounds.SoundEvents;
 import org.wet.world_event_tracker.World_event_tracker;
 import org.wet.world_event_tracker.components.Feature;
 import org.wet.world_event_tracker.components.Managers;
@@ -24,8 +24,8 @@ import static org.wet.world_event_tracker.World_event_tracker.fileData;
 
 
 public class ServerBridgeFeature extends Feature {
-    private final Pattern WE_PATTERN = Pattern.compile("^§0((\uDAFF\uDFFC\uE00D\uDAFF\uDFFF\uE002\uDAFF\uDFFE)|(\uDAFF\uDFFC\uE001\uDB00\uDC06))§0 §0The (?<worldevent>.+)+ World Event starts in (?<time>.+)+!");
-    private final Pattern ANNIE_PATTERN = Pattern.compile("^§0\uDAFF\uDFFC\uE001\uDB00\uDC06§0 §cPrepare to defend the province at the Corruption Portal in (?<time>.+)+!");
+    private final Pattern WE_PATTERN = Pattern.compile("^\u00A70((\uDAFF\uDFFC\uE00D\uDAFF\uDFFF\uE002\uDAFF\uDFFE)|(\uDAFF\uDFFC\uE001\uDB00\uDC06))\u00A70 \u00A70The (?<worldevent>.+)+ World Event starts in (?<time>.+)+!");
+    private final Pattern ANNIE_PATTERN = Pattern.compile("^\u00A70\uDAFF\uDFFC\uE001\uDB00\uDC06\u00A70 \u00A7cPrepare to defend the province at the Corruption Portal in (?<time>.+)+!");
     private SocketIOClient socketIOClient;
 
     @Override
@@ -38,41 +38,41 @@ public class ServerBridgeFeature extends Feature {
     //TODO: blood encrusted mastaba has formatting between the minutes and seconds causing it to return the seconds part as
     // black color code formatted, try fix this before next release.
 
-    private void onWynnMessage(Text message) {
+    private void onWynnMessage(Component message) {
         String m = TextUtils.parseStyled(message, TextParseOptions.DEFAULT.withExtractUsernames(true));
-        if (World_event_tracker.isDevelopment()){
-            m = m.replaceFirst("&", "§");
-            m = m.replaceFirst("&", "§");
-            m = m.replaceFirst("&", "§");
+        if (World_event_tracker.isDevelopment()) {
+            m = m.replaceFirst("&", "\u00A7");
+            m = m.replaceFirst("&", "\u00A7");
+            m = m.replaceFirst("&", "\u00A7");
         }
         Matcher weMatcher = WE_PATTERN.matcher(m);
         Matcher annieMatcher = ANNIE_PATTERN.matcher(m);
         if (!m.contains("\uE003") && weMatcher.find()) {
-                socketIOClient.emit(socketIOClient.serverSocket, "wynnMessage", weMatcher.group("worldevent")+":"+weMatcher.group("time"));
+            socketIOClient.emit(socketIOClient.serverSocket, "wynnMessage", weMatcher.group("worldevent") + ":" + weMatcher.group("time"));
         }
         if (!m.contains("\uE004") && annieMatcher.find()) {
-            socketIOClient.emit(socketIOClient.serverSocket,"annieMessage", annieMatcher.group("time"));
+            socketIOClient.emit(socketIOClient.serverSocket, "annieMessage", annieMatcher.group("time"));
         }
     }
 
     private void onServerMessage(Object message) {
-        MinecraftClient.getInstance().execute(() -> {
+        Minecraft.getInstance().execute(() -> {
             try {
                 McUtils.sendLocalMessage(
-                        Text.empty()
-                                .append(FontUtils.BannerPillFont.parseStringWithFill("server")
-                                        .fillStyle(Style.EMPTY.withColor(Formatting.DARK_AQUA)))
+                        Component.empty()
+                                .append(TextUtils.fillStyle(FontUtils.BannerPillFont.parseStringWithFill("server"),
+                                        Style.EMPTY.withColor(ChatFormatting.DARK_AQUA)))
                                 .append(" ")
-                                .append(Text.literal(message.toString())
-                                        .fillStyle(Style.EMPTY.withColor(Formatting.BLUE))),
-                        Prepend.WE.getWithStyle(Style.EMPTY.withColor(Formatting.DARK_BLUE)),
+                                .append(TextUtils.fillStyle(Component.literal(message.toString()),
+                                        Style.EMPTY.withColor(ChatFormatting.BLUE))),
+                        Prepend.WE.getWithStyle(Style.EMPTY.withColor(ChatFormatting.DARK_BLUE)),
                         true
                 );
 
-                MinecraftClient client = MinecraftClient.getInstance();
+                Minecraft client = Minecraft.getInstance();
 
                 if (client.player != null && fileData.get("settings").getAsJsonObject().get("sound").getAsBoolean()) {
-                    client.player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP);
+                    client.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);
                 }
             } catch (Exception e) {
                 World_event_tracker.LOGGER.info("server message error: {} {}", e, e.getMessage());

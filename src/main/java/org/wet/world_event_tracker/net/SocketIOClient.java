@@ -1,16 +1,15 @@
 package org.wet.world_event_tracker.net;
 
 import com.mojang.brigadier.Command;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import io.socket.client.IO;
 import io.socket.client.Socket;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Pair;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import org.wet.world_event_tracker.World_event_tracker;
 import org.wet.world_event_tracker.components.Models;
 import org.wet.world_event_tracker.handlers.server.event.S2CServerEvents;
@@ -19,6 +18,7 @@ import org.wet.world_event_tracker.models.worldState.type.WorldState;
 import org.wet.world_event_tracker.net.type.Api;
 import org.wet.world_event_tracker.utils.ColourUtils;
 import org.wet.world_event_tracker.utils.McUtils;
+import org.wet.world_event_tracker.utils.type.Pair;
 import org.wet.world_event_tracker.utils.type.Prepend;
 
 import java.net.URI;
@@ -33,12 +33,7 @@ public class SocketIOClient extends Api {
     private boolean firstConnect = true;
     private int connectAttempt = 0;
     private boolean queuedReconnect = false;
-    private final IO.Options options = IO.Options.builder()
-            .setExtraHeaders(new HashMap<>(Map.of("user" +
-                    "-agent", Collections.singletonList(World_event_tracker.MOD_ID + "/" + World_event_tracker.MOD_VERSION))))
-            .setTimeout(60000)
-            .setReconnection(false)
-            .build();
+    private IO.Options options;
 
     public SocketIOClient() {
         super("socket", List.of(SocketIOClient.class));
@@ -61,10 +56,11 @@ public class SocketIOClient extends Api {
         super.enable();
 
     }
+
     public void reconnectSocket() {
         if (serverSocket != null && !serverSocket.connected()) {
-            McUtils.sendLocalMessage(Text.literal("§eReconnecting to chat server..."),
-                    Prepend.WE.getWithStyle(ColourUtils.YELLOW), true);
+            Minecraft.getInstance().execute(() -> McUtils.sendLocalMessage(Component.literal("\u00A7eReconnecting to chat server..."),
+                    Prepend.WE.getWithStyle(ColourUtils.YELLOW), true));
             connectAttempt = 1;
             serverSocket.connect();
         } else if (serverSocket != null && serverSocket.connected()) {
@@ -98,15 +94,15 @@ public class SocketIOClient extends Api {
 
     private void worldStateChanged(WorldState state) {
         if (state == WorldState.WORLD) {
-            this.enable();
             World_event_tracker.LOGGER.info("WorldState is WORLD, attempting to connect socket.");
-            McUtils.sendLocalMessage(Text.literal("§eConnecting to chat server..."),
+            McUtils.sendLocalMessage(Component.literal("\u00A7eConnecting to chat server..."),
                     Prepend.WE.getWithStyle(ColourUtils.YELLOW), true);
-            serverSocket.connect();
+            // enable() triggers ready() -> initSocket() -> serverSocket.connect()
+            this.enable();
         } else {
             this.disable();
             connectAttempt = 999;
-            if (serverSocket.connected()) {
+            if (serverSocket != null && serverSocket.connected()) {
                 serverSocket.disconnect();
                 World_event_tracker.LOGGER.info("server socket off");
             }
@@ -117,66 +113,72 @@ public class SocketIOClient extends Api {
     public void init() {
         String queryString = String.format("username=%s&modVersion=%s",
                 McUtils.playerName(), World_event_tracker.MOD_VERSION);
+        options = IO.Options.builder()
+                .setExtraHeaders(new HashMap<>(Map.of("user-agent",
+                        Collections.singletonList(World_event_tracker.MOD_ID + "/" + World_event_tracker.MOD_VERSION))))
+                .setTimeout(60000)
+                .setReconnection(false)
+                .build();
         options.query = queryString;
         serverSocket = IO.socket(URI.create(World_event_tracker.secrets.get("url").getAsString()), options);
+        for (Pair<String, Consumer<Object[]>> listener : listeners) {
+            registerServerListener(listener.getLeft(), listener.getRight());
+        }
         serverSocket.on(Socket.EVENT_CONNECT, args -> {
-            MinecraftClient.getInstance().execute(() -> {
-                McUtils.sendLocalMessage(Text.literal("§aSuccessfully connected to chat server."),
-                        Prepend.WE.getWithStyle(Style.EMPTY.withColor(Formatting.GREEN)), true);
+            Minecraft.getInstance().execute(() -> {
+                McUtils.sendLocalMessage(Component.literal("\u00A7aSuccessfully connected to chat server."),
+                        Prepend.WE.getWithStyle(Style.EMPTY.withColor(ChatFormatting.GREEN)), true);
             });
         });
 
         serverSocket.on(Socket.EVENT_CONNECT_ERROR, args -> {
-            MinecraftClient.getInstance().execute(() -> {
-                McUtils.sendLocalMessage(Text.literal("§cUnable to connect to chat server. Type /wet reconnect to try again."),
-                        Prepend.WE.getWithStyle(Style.EMPTY.withColor(Formatting.RED)), true);
+            Minecraft.getInstance().execute(() -> {
+                McUtils.sendLocalMessage(Component.literal("\u00A7cUnable to connect to chat server. Type /wet reconnect to try again."),
+                        Prepend.WE.getWithStyle(Style.EMPTY.withColor(ChatFormatting.RED)), true);
             });
         });
 
         serverSocket.on(Socket.EVENT_DISCONNECT, args -> {
-            MinecraftClient.getInstance().execute(() -> {
-                McUtils.sendLocalMessage(Text.literal("§cDisconnected from chat server, attempting to reconnect."),
-                        Prepend.WE.getWithStyle(Style.EMPTY.withColor(Formatting.RED)), true);
-            });
-            reconnectSocket();
-        });
-        serverSocket.on("serverMessage", args -> {
-            World_event_tracker.LOGGER.info("received notif {}", args[0].toString());
-
-            S2CServerEvents.MESSAGE.invoker().interact(args[0]);
+            if (!isDisabled() && Models.WorldState.onWorld()) {
+                Minecraft.getInstance().execute(() -> {
+                    McUtils.sendLocalMessage(Component.literal("\u00A7cDisconnected from chat server, attempting to reconnect."),
+                            Prepend.WE.getWithStyle(Style.EMPTY.withColor(ChatFormatting.RED)), true);
+                });
+                reconnectSocket();
+            }
         });
         WorldStateEvents.CHANGE.register(this::worldStateChanged);
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
-            dispatcher.register(ClientCommandManager.literal("wet").then(ClientCommandManager.literal("reconnect")
+            dispatcher.register(ClientCommands.literal("wet").then(ClientCommands.literal("reconnect")
                     .executes((context) -> {
-                if (isDisabled() && !World_event_tracker.isDevelopment()) {
-                    queuedReconnect = true;
-                    McUtils.sendLocalMessage(Text.literal("§eYou are not currently in a world. Chat server reconnect queued."),
-                            Prepend.WE.getWithStyle(ColourUtils.YELLOW), true);
-                    return Command.SINGLE_SUCCESS;
-                }
-                if (serverSocket == null) {
-                    McUtils.sendLocalMessage(Text.literal("§cCould not find chat server."), Prepend.WE.getWithStyle(ColourUtils.RED), true);
-                    return 0;
-                }
-                if (!serverSocket.connected()) {
-                    McUtils.sendLocalMessage(Text.literal("§eConnecting to chat server..."),
-                            Prepend.WE.getWithStyle(ColourUtils.YELLOW), true);
-                    connectAttempt = 1;
-                    serverSocket.connect();
-                    return Command.SINGLE_SUCCESS;
-                } else {
-                    McUtils.sendLocalMessage(Text.literal("§aYou are already connected to the chat server!"),
-                            Prepend.WE.getWithStyle(ColourUtils.GREEN), true);
-                    return 0;
-                }
-            })));
+                        if (isDisabled() && !World_event_tracker.isDevelopment()) {
+                            queuedReconnect = true;
+                            McUtils.sendLocalMessage(Component.literal("\u00A7eYou are not currently in a world. Chat server reconnect queued."),
+                                    Prepend.WE.getWithStyle(ColourUtils.YELLOW), true);
+                            return Command.SINGLE_SUCCESS;
+                        }
+                        if (serverSocket == null) {
+                            McUtils.sendLocalMessage(Component.literal("\u00A7cCould not find chat server."), Prepend.WE.getWithStyle(ColourUtils.RED), true);
+                            return 0;
+                        }
+                        if (!serverSocket.connected()) {
+                            McUtils.sendLocalMessage(Component.literal("\u00A7eConnecting to chat server..."),
+                                    Prepend.WE.getWithStyle(ColourUtils.YELLOW), true);
+                            connectAttempt = 1;
+                            serverSocket.connect();
+                            return Command.SINGLE_SUCCESS;
+                        } else {
+                            McUtils.sendLocalMessage(Component.literal("\u00A7aYou are already connected to the chat server!"),
+                                    Prepend.WE.getWithStyle(ColourUtils.GREEN), true);
+                            return 0;
+                        }
+                    })));
             if (World_event_tracker.isTesting()) {
-                dispatcher.register(ClientCommandManager.literal("testmessage")
-                        .then(ClientCommandManager.argument("message", StringArgumentType.greedyString())
+                dispatcher.register(ClientCommands.literal("testmessage")
+                        .then(ClientCommands.argument("message", StringArgument.greedyString())
                                 .executes((context) -> {
-                                    emit(serverSocket, "wynnMessage", StringArgumentType.getString(context, "message")
-                                            .replaceAll("&", "§"));
+                                    emit(serverSocket, "wynnMessage", StringArgument.getString(context, "message")
+                                            .replaceAll("&", "\u00A7"));
                                     return Command.SINGLE_SUCCESS;
                                 })));
             }
@@ -188,8 +190,10 @@ public class SocketIOClient extends Api {
         super.unready();
         if (serverSocket != null)
             serverSocket.disconnect();
-        options.extraHeaders.clear();
-        options.extraHeaders.put("user-agent", Collections.singletonList(World_event_tracker.MOD_ID + "/" + World_event_tracker.MOD_VERSION));
+        if (options != null && options.extraHeaders != null) {
+            options.extraHeaders.clear();
+            options.extraHeaders.put("user-agent", Collections.singletonList(World_event_tracker.MOD_ID + "/" + World_event_tracker.MOD_VERSION));
+        }
         firstConnect = true;
         connectAttempt = 0;
 

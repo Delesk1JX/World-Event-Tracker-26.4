@@ -1,13 +1,22 @@
 {
   "schemaVersion": 1,
-  "id": "world_event_tracker",
-  "version": "2.1+1.21.11",
-  "name": "World Event Tracker",
-  "description": "",
-  "authors": [],
-  "contact": {},
-  "license": "All-Rights-Reserved",
-  "icon": "assets/world_event_tracker/icon.png",
+  "id": "wet_unofficial_port",
+  "version": "${version}",
+  "name": "Wynncraft World Event Tracker — Unofficial Port",
+  "description": "Unofficial port of World Event Tracker to Minecraft 26.4 and 26.4.1. Tracks Wynncraft world events through local chat parsing and the community event bridge, with optional server-relayed notifications.",
+  "authors": [
+    "Samuelblue123",
+    "JustCactus"
+  ],
+  "contributors": [
+    "Delesk1JX"
+  ],
+  "contact": {
+    "sources": "https://github.com/Delesk1JX/World-Event-Tracker-26.4",
+    "issues": "https://github.com/Delesk1JX/World-Event-Tracker-26.4/issues"
+  },
+  "license": "LGPL-2.1-only",
+  "icon": "assets/wet_unofficial_port/icon.png",
   "environment": "client",
   "entrypoints": {
     "client": [
@@ -19,7 +28,8 @@
   ],
   "depends": {
     "fabricloader": ">=${loader_version}",
-    "fabric": "*",
-    "minecraft": "${minecraft_version}"
+    "fabric-api": "*",
+    "minecraft": ">=26.4 <26.5",
+    "java": ">=25"
   }
 }

@@ -2,7 +2,7 @@ package org.wet.world_event_tracker.mc.event;
 
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
-import net.minecraft.text.Text;
+import net.minecraft.network.chat.Component;
 
 public interface WynnChatMessage {
     Event<WynnChatMessage> EVENT = EventFactory.createArrayBacked(WynnChatMessage.class, (listeners) -> (message) -> {
@@ -11,5 +11,5 @@ public interface WynnChatMessage {
         }
     });
 
-    void interact(Text message);
+    void interact(Component message);
 }

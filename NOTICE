@@ -1,0 +1,25 @@
+Wynncraft World Event Tracker — Unofficial Port
+===============================================
+
+Original mod: "World Event Tracker" by Samuelblue123 and JustCactus.
+Original license: GNU Lesser General Public License, version 2.1 only (LGPL-2.1-only).
+
+This project is an unofficial, modified port of the original mod for
+Minecraft 26.4 and 26.4.1 (Fabric, Java 25), maintained at:
+https://github.com/Delesk1JX/World-Event-Tracker-26.4
+
+Modifications made for this port include:
+- Updated the codebase to the Minecraft 26.4.x unobfuscated API and Fabric API
+  for Minecraft 26.4.x, and raised the minimum Java version to 25.
+- Replaced Yarn-mapped identifiers/types with their Mojang-mapped equivalents.
+- Ported the chat copy-on-click mixin to the new ChatComponent/GuiMessage APIs.
+- Removed the upstream automatic update check, which compared versions against
+  the original project and reported false "outdated" warnings for this port.
+- Updated mod metadata, licensing information, and build tooling.
+- Hardened chat/bridge socket handling for world changes and disconnects.
+- Bundled and relocated the Socket.IO client (io.socket:socket.io-client 2.1.1)
+  in the release jar.
+
+The mod keeps the original LGPL-2.1-only license. See LICENSE for the full text.
+The bundled Socket.IO client and its transitive dependencies are distributed
+under their own respective licenses.

@@ -2,7 +2,8 @@ package org.wet.world_event_tracker.handlers.server.event;
 
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import org.wet.world_event_tracker.World_event_tracker;
 import org.wet.world_event_tracker.utils.FileUtils;
 import org.wet.world_event_tracker.utils.McUtils;
@@ -19,19 +20,21 @@ public class S2CServerEvents {
                 String[] splitMessage = message.toString().split(":");
                 String[] messageParts = splitMessage[0].split(" ");
                 String event = "";
-                if (splitMessage[1].toString().contains("§")){
-                        splitMessage[1] = splitMessage[1].toString().replace("§0§0", " ");
+                if (splitMessage[1].toString().contains("\u00A7")) {
+                    splitMessage[1] = splitMessage[1].toString().replace("\u00A70\u00A70", " ");
                 }
                 for (String part : messageParts) {
                     event += part;
                 }
                 if (events.contains(event)) {
-                    listener.interact("The "+splitMessage[0]+" World Event is starting soon ("+splitMessage[1]+")!");
+                    listener.interact("The " + splitMessage[0] + " World Event is starting soon (" + splitMessage[1] + ")!");
 
                 }
             } catch (IOException e) {
                 World_event_tracker.LOGGER.error("Error with tracked events file, please try deleting the 'tracked.json' in 'config/WET'.");
-                McUtils.sendLocalMessage(Text.of("§cError with tracked events file, please try deleting the 'tracked.json' in 'config/WET'."), Prepend.DEFAULT.get(), true);
+                Minecraft.getInstance().execute(() -> McUtils.sendLocalMessage(
+                        Component.literal("\u00A7cError with tracked events file, please try deleting the 'tracked.json' in 'config/WET'."),
+                        Prepend.DEFAULT.get(), true));
                 throw new RuntimeException(e);
             }
 

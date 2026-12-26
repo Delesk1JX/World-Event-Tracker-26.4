@@ -1,21 +1,20 @@
 package org.wet.world_event_tracker.models.worldState;
 
-import net.minecraft.text.Text;
+import net.minecraft.network.chat.Component;
 import org.wet.world_event_tracker.World_event_tracker;
 import org.wet.world_event_tracker.mc.event.PlayerInfoChangedEvents;
 import org.wet.world_event_tracker.mod.event.WynncraftConnectionEvents;
 import org.wet.world_event_tracker.models.worldState.event.WorldStateEvents;
 import org.wet.world_event_tracker.models.worldState.type.WorldState;
 
-import java.util.Objects;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
 public class WorldStateModel {
-    private static final Pattern HUB_NAME = Pattern.compile("^\n§6§l play.wynncraft.com \n$");
-    private static final Pattern WORLD_NAME = Pattern.compile("^§f {2}§lGlobal \\[(.*)]$");
+    private static final Pattern HUB_NAME = Pattern.compile("^\n\u00A76\u00A7l play.wynncraft.com \n$");
+    private static final Pattern WORLD_NAME = Pattern.compile("^\u00A7f {2}\u00A7lGlobal \\[(.*)]$");
     private WorldState currentState = WorldState.NOT_CONNECTED;
-    private Text currentTabListFooter = Text.empty();
+    private Component currentTabListFooter = Component.empty();
 
     public void init() {
         WynncraftConnectionEvents.JOIN.register(this::connecting);
@@ -32,7 +31,7 @@ public class WorldStateModel {
             return;
         }
         setState(WorldState.CONNECTING);
-        currentTabListFooter = Text.empty();
+        currentTabListFooter = Component.empty();
     }
 
     public void disconnected() {
@@ -44,20 +43,21 @@ public class WorldStateModel {
             setState(WorldState.CONNECTING);
     }
 
-    public void onDisplayChanged(UUID uuid, Text text) {
+    public void onDisplayChanged(UUID uuid, Component text) {
 //        if (!uuid.equals(WORLD_NAME_UUID)) return;
         if (WORLD_NAME.matcher(text.getString()).find()) {
             setState(WorldState.WORLD);
         }
     }
 
-    public void onTabListFooter(Text footer) {
+    public void onTabListFooter(Component footer) {
         if (footer.equals(currentTabListFooter)) return;
         currentTabListFooter = footer;
-        if (footer.getLiteralString() != null) {
-            if (HUB_NAME.matcher(Objects.requireNonNull(footer.getLiteralString())).find()) {
-                setState(WorldState.HUB);
-            }
+        // getString() preserves literal legacy formatting codes sent by Wynncraft,
+        // while tryCollapseToString() returns null for styled/multi-part footers.
+        String literal = footer.getString();
+        if (HUB_NAME.matcher(literal).find()) {
+            setState(WorldState.HUB);
         }
     }
 

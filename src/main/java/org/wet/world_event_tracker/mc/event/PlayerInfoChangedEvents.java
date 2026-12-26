@@ -2,7 +2,7 @@ package org.wet.world_event_tracker.mc.event;
 
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
-import net.minecraft.text.Text;
+import net.minecraft.network.chat.Component;
 
 import java.util.UUID;
 
@@ -19,10 +19,10 @@ public class PlayerInfoChangedEvents {
     });
 
     public interface Footer {
-        void footerChanged(Text footer);
+        void footerChanged(Component footer);
     }
 
     public interface Display {
-        void displayChanged(UUID uuid, Text display);
+        void displayChanged(UUID uuid, Component display);
     }
 }

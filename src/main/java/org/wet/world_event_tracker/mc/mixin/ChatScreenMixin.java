@@ -1,14 +1,12 @@
 package org.wet.world_event_tracker.mc.mixin;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.gui.hud.ChatHud;
-import net.minecraft.client.gui.hud.ChatHudLine;
-import net.minecraft.client.gui.screen.ChatScreen;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.client.util.ChatMessages;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.multiplayer.chat.GuiMessage;
+import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -19,55 +17,68 @@ import org.wet.world_event_tracker.utils.text.type.TextParseOptions;
 
 import java.util.List;
 
-import static org.lwjgl.glfw.GLFW.*;
-
 
 @Mixin(ChatScreen.class)
 public abstract class ChatScreenMixin extends Screen {
-    protected ChatScreenMixin(Text title) {
+    protected ChatScreenMixin(Component title) {
         super(title);
     }
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
-    private void onMouseClicked(Click click, boolean doubled, CallbackInfoReturnable<Boolean> cir) {
-        assert client != null;
-        assert client.currentScreen != null;
-        ChatHud chatHud = client.inGameHud.getChatHud();
+    private void onMouseClicked(MouseButtonEvent event, boolean doubled, CallbackInfoReturnable<Boolean> cir) {
+        Minecraft client = this.minecraft;
+        boolean control = client.hasControlDown();
+        boolean alt = client.hasAltDown();
+        boolean shift = client.hasShiftDown();
+        if (!control && !alt && !shift) return;
+
+        ChatComponent chatHud = client.gui.hud.getChat();
         ChatHudAccessorInvoker chatHudAccessorInvoker = (ChatHudAccessorInvoker) chatHud;
 
-        int chatBottom = client.currentScreen.height - 40;
+        double scale = chatHudAccessorInvoker.invokeGetScale();
         int chatWidth = chatHudAccessorInvoker.invokeGetWidth();
-        double lineHeight =
-                chatHudAccessorInvoker.invokeGetLineHeight() * MinecraftClient.getInstance().options.getChatScale()
-                        .getValue(); //
+        int maxWidth = (int) Math.floor(chatWidth / scale);
+        if (maxWidth <= 0) return;
+        double lineHeight = chatHudAccessorInvoker.invokeGetLineHeight() * scale;
+        double chatBottom = Math.floor((this.height - 40) / scale) * scale;
+        double clickableWidth = scale * (maxWidth + 8);
+        int scrollOffset = chatHudAccessorInvoker.getChatScrollbarPos();
+        int visibleLines = chatHud.getLinesPerPage();
 
-        double scrollOffset = chatHudAccessorInvoker.getScrolledLines();
-        if (this.keyPressed(new KeyInput(GLFW_KEY_LEFT_CONTROL,0, GLFW_KEY_LEFT_CONTROL)) || this.keyPressed(new KeyInput(GLFW_KEY_LEFT_SHIFT,0, GLFW_KEY_LEFT_SHIFT)) || this.keyPressed(new KeyInput(GLFW_KEY_LEFT_ALT,0, GLFW_KEY_LEFT_ALT))) {
-            List<ChatHudLine> messages = chatHudAccessorInvoker.getMessages();
-            int line = 0;
-            for (ChatHudLine message : messages) {
-                if (line > chatHud.getVisibleLineCount() + scrollOffset) break;
+        if (event.x() < 0 || event.x() > clickableWidth) return;
 
-                int lines = ChatMessages.breakRenderedChatMessageLines(message.content(), chatWidth, textRenderer)
-                        .size();
-                if (line >= scrollOffset) {
-                    if (click.x() <= chatWidth && click.y() <= chatBottom - lineHeight * (line - scrollOffset) && click.y() >= chatBottom - lineHeight * (line + lines - scrollOffset)) {
-                        if (this.keyPressed(new KeyInput(GLFW_KEY_LEFT_CONTROL,0, GLFW_KEY_LEFT_CONTROL))) {
-                            MinecraftClient.getInstance().keyboard.setClipboard(
-                                    TextUtils.parsePlain(message.content()));
-                        }
-                        if (this.keyPressed(new KeyInput(GLFW_KEY_LEFT_ALT,0, GLFW_KEY_LEFT_ALT))) {
-                            MinecraftClient.getInstance().keyboard.setClipboard(
-                                    TextUtils.parseStyled(message.content(), TextParseOptions.DEFAULT));
-                        }
-                        if (this.keyPressed(new KeyInput(GLFW_KEY_LEFT_SHIFT,0, GLFW_KEY_LEFT_SHIFT))) {
-                            MinecraftClient.getInstance().keyboard.setClipboard(message.content().toString());
-                        }
-                    }
-               }
-                line += lines;
+        List<GuiMessage> messages = chatHudAccessorInvoker.getAllMessages();
+        int line = 0;
+        for (GuiMessage message : messages) {
+            if (line >= scrollOffset + visibleLines) break;
+
+            int lines = message.splitLines(client.font, maxWidth).size();
+            int firstVisible = Math.max(line, scrollOffset);
+            int lastVisible = Math.min(line + lines - 1, scrollOffset + visibleLines - 1);
+            boolean hit = false;
+            for (int current = firstVisible; current <= lastVisible; current++) {
+                double bottom = chatBottom - (current - scrollOffset) * lineHeight;
+                double top = bottom - lineHeight;
+                if (event.y() >= top && event.y() <= bottom) {
+                    hit = true;
+                    break;
+                }
             }
-            cir.cancel();
+
+            if (hit) {
+                if (control) {
+                    client.keyboardHandler.setClipboard(TextUtils.parsePlain(message.content()));
+                }
+                if (alt) {
+                    client.keyboardHandler.setClipboard(TextUtils.parseStyled(message.content(), TextParseOptions.DEFAULT));
+                }
+                if (shift) {
+                    client.keyboardHandler.setClipboard(message.content().toString());
+                }
+                break;
+            }
+            line += lines;
         }
+        cir.setReturnValue(true);
     }
 }

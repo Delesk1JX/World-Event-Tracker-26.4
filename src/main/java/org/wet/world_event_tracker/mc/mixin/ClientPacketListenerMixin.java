@@ -1,38 +1,42 @@
 package org.wet.world_event_tracker.mc.mixin;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.network.packet.s2c.play.GameMessageS2CPacket;
-import net.minecraft.network.packet.s2c.play.PlayerListHeaderS2CPacket;
-import net.minecraft.network.packet.s2c.play.PlayerListS2CPacket;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
+import net.minecraft.network.protocol.game.ClientboundTabListPacket;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.wet.world_event_tracker.World_event_tracker;
 import org.wet.world_event_tracker.components.Managers;
 import org.wet.world_event_tracker.mc.event.PlayerInfoChangedEvents;
 import org.wet.world_event_tracker.mc.event.WynnChatMessage;
 import org.wet.world_event_tracker.utils.type.Prepend;
 
-@Mixin(ClientPlayNetworkHandler.class)
+@Mixin(ClientPacketListener.class)
 public class ClientPacketListenerMixin {
-    @Inject(method = "onGameMessage", at = @At("HEAD"))
-    private void onGameMessage(GameMessageS2CPacket packet, CallbackInfo ci) {
-        if (!MinecraftClient.getInstance().isOnThread()) return;
+    private static boolean onClientThread() {
+        Minecraft minecraft = Minecraft.getInstance();
+        return minecraft.packetProcessor() != null && minecraft.packetProcessor().isSameThread();
+    }
+
+    @Inject(method = "handleSystemChat", at = @At("HEAD"))
+    private void handleSystemChat(ClientboundSystemChatPacket packet, CallbackInfo ci) {
+        if (!onClientThread()) return;
         if (!packet.overlay() && Managers.Connection.onWynncraft()) {
             Prepend.lastBadge = "";
             WynnChatMessage.EVENT.invoker().interact(packet.content());
         }
     }
 
-    @Inject(method = "onPlayerList", at = @At("HEAD"))
-    private void onPlayerList(PlayerListS2CPacket packet, CallbackInfo ci) {
-        if (!MinecraftClient.getInstance().isOnThread()) return;
+    @Inject(method = "handlePlayerInfoUpdate", at = @At("HEAD"))
+    private void handlePlayerInfoUpdate(ClientboundPlayerInfoUpdatePacket packet, CallbackInfo ci) {
+        if (!onClientThread()) return;
         if (!Managers.Connection.onWynncraft()) return;
-        for (PlayerListS2CPacket.Entry entry : packet.getEntries()) {
-            for (PlayerListS2CPacket.Action action : packet.getActions()) {
-                if (action == PlayerListS2CPacket.Action.UPDATE_DISPLAY_NAME) {
+        for (ClientboundPlayerInfoUpdatePacket.Entry entry : packet.entries()) {
+            for (ClientboundPlayerInfoUpdatePacket.Action action : packet.actions()) {
+                if (action == ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME) {
                     if (entry.displayName() == null) continue;
                     PlayerInfoChangedEvents.DISPLAY.invoker().displayChanged(entry.profileId(), entry.displayName());
                 }
@@ -40,9 +44,9 @@ public class ClientPacketListenerMixin {
         }
     }
 
-    @Inject(method = "onPlayerListHeader", at = @At("HEAD"))
-    private void onPlayerListHeader(PlayerListHeaderS2CPacket packet, CallbackInfo ci) {
-        if (!MinecraftClient.getInstance().isOnThread()) return;
+    @Inject(method = "handleTabListCustomisation", at = @At("HEAD"))
+    private void handleTabListCustomisation(ClientboundTabListPacket packet, CallbackInfo ci) {
+        if (!onClientThread()) return;
         PlayerInfoChangedEvents.FOOTER.invoker().footerChanged(packet.footer());
     }
 }

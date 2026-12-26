@@ -2,8 +2,8 @@ package org.wet.world_event_tracker.mod;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.PacketSender;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
 import org.wet.world_event_tracker.World_event_tracker;
 import org.wet.world_event_tracker.mod.event.WynncraftConnectionEvents;
 
@@ -24,12 +24,12 @@ public class ConnectionManager {
         ClientPlayConnectionEvents.DISCONNECT.register(this::onDisconnected);
     }
 
-    public void onConnected(ClientPlayNetworkHandler handler, PacketSender sender, MinecraftClient client) {
+    public void onConnected(ClientPacketListener handler, PacketSender sender, Minecraft client) {
         if (World_event_tracker.isDevelopment()) {
             connect();
             return;
         }
-        if (handler.getConnection().getAddress() instanceof InetSocketAddress address) {
+        if (handler.getConnection().getRemoteAddress() instanceof InetSocketAddress address) {
             World_event_tracker.LOGGER.info("ip: {}", address.getHostName());
             if (!isConnected && WYNNCRAFT_SERVER_PATTERN.matcher(address.getHostName()).matches()) {
                 connect();
@@ -41,7 +41,7 @@ public class ConnectionManager {
 
     }
 
-    private void onDisconnected(ClientPlayNetworkHandler clientPlayNetworkHandler, MinecraftClient minecraftClient) {
+    private void onDisconnected(ClientPacketListener clientPlayNetworkHandler, Minecraft minecraftClient) {
         if (isConnected)
             disconnect();
     }

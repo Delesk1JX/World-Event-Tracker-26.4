@@ -3,7 +3,7 @@ Wynncraft World Event Tracker — Unofficial Port 2.1.1+26.4
 Unofficial Fabric port of World Event Tracker to Minecraft 26.4 and 26.4.1. One jar works on both versions. Client-side only, Java 25. Requires Fabric Loader 0.20.1+ and Fabric API for 26.4.x.
 
 ORIGINAL MOD
-Original "World Event Tracker" by Samuelblue123 and JustCactus. Unofficial port maintained by Delesk1JX. Licensed under LGPL-2.1-only. Source and issue tracker: https://github.com/Delesk1JX/World-Event-Tracker-26.4
+Original "World Event Tracker" (listed on Modrinth as "Wynncraft World Event Tracker") by Samuelblue123 and JustCactus: https://modrinth.com/mod/world-event-tracker - https://github.com/Samuelblue123/World-Event-Tracker. The original project credits Pixlze and the Guild API mod (https://modrinth.com/mod/guild-api) for code that supported its functionality. Unofficial port maintained by Delesk1JX. Licensed under LGPL-2.1-only. Source and issue tracker: https://github.com/Delesk1JX/World-Event-Tracker-26.4
 
 FEATURES
 - Tracks Wynncraft world events and alerts you in chat before tracked events start.

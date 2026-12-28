@@ -77,7 +77,10 @@ The mod jar is produced at `build/libs/World_Event_Tracker_Unofficial_Port-2.1.1
 
 ## Credits and license
 
-- Original **World Event Tracker** by **Samuelblue123** and **JustCactus**.
+- Original **World Event Tracker** (listed on Modrinth as **Wynncraft World Event Tracker**) by **Samuelblue123** and **JustCactus**:
+  - Modrinth: https://modrinth.com/mod/world-event-tracker
+  - GitHub: https://github.com/Samuelblue123/World-Event-Tracker
+- The original project credits **Pixlze** and the **Guild API** mod (https://modrinth.com/mod/guild-api) for code that supported its functionality.
 - Unofficial port to Minecraft 26.4 / 26.4.1 maintained by **Delesk1JX**.
 - Licensed under **LGPL-2.1-only** (same as the original project). See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
 - Source, issues and changelog: https://github.com/Delesk1JX/World-Event-Tracker-26.4

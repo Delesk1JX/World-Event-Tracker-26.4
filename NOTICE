@@ -1,8 +1,14 @@
 Wynncraft World Event Tracker — Unofficial Port
 ===============================================
 
-Original mod: "World Event Tracker" by Samuelblue123 and JustCactus.
+Original mod: "World Event Tracker" (listed on Modrinth as "Wynncraft World Event Tracker")
+by Samuelblue123 and JustCactus.
+Original project links:
+- https://modrinth.com/mod/world-event-tracker
+- https://github.com/Samuelblue123/World-Event-Tracker
 Original license: GNU Lesser General Public License, version 2.1 only (LGPL-2.1-only).
+The original project credits Pixlze and the Guild API mod
+(https://modrinth.com/mod/guild-api) for code that supported its functionality.
 
 This project is an unofficial, modified port of the original mod for
 Minecraft 26.4 and 26.4.1 (Fabric, Java 25), maintained at:
